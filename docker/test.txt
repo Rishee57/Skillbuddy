@@ -1,0 +1,15 @@
+postgres:
+  image: postgres:16
+  container_name: skillbuddy-postgres
+  restart: unless-stopped
+  environment:
+    POSTGRES_USER: skillbuddy_admin
+    POSTGRES_PASSWORD: StrongPassword@123
+    POSTGRES_DB: skillbuddy_core
+  volumes:
+    - postgres_data:/var/lib/postgresql/data
+    - ../databases/postgres/docker/init.sql:/docker-entrypoint-initdb.d/init.sql
+  ports:
+    - "5432:5432"
+  networks:
+    - skillbuddy-net

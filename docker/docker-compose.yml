@@ -1,0 +1,144 @@
+# version: "3.8"
+
+networks:
+  skillbuddy-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  # redis_data:
+  # mongo_data:
+
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: skillbuddy-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: skillbuddy_admin
+      POSTGRES_PASSWORD: StrongPassword@123
+      POSTGRES_DB: skillbuddy_core
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../databases/postgres/docker/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - skillbuddy-net
+
+  # redis:
+  #   image: redis:7
+  #   container_name: skillbuddy-redis
+  #   command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+  #   volumes:
+  #     - redis_data:/data
+  #     - ../databases/redis/redis.conf:/usr/local/etc/redis/redis.conf
+  #   ports:
+  #     - "6379:6379"
+  #   networks:
+  #     - skillbuddy-net
+
+  # mongo:
+  #   image: mongo:7
+  #   container_name: skillbuddy-mongo
+  #   restart: unless-stopped
+  #   volumes:
+  #     - mongo_data:/data/db
+  #     - ../databases/mongo/docker/init.js:/docker-entrypoint-initdb.d/init.js
+  #   ports:
+  #     - "27017:27017"
+  #   networks:
+  #     - skillbuddy-net
+
+  # auth-service:
+  #   build:
+  #     context: ../services/auth-service
+  #     dockerfile: Docker/Dockerfile
+  #   container_name: skillbuddy-auth
+  #   env_file:
+  #     - .env
+  #   ports:
+  #     - "8081:8080"
+  #   depends_on:
+  #     - postgres
+  #   networks:
+  #     - skillbuddy-net
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: skillbuddy-rabbitmq
+    restart: unless-stopped
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - skillbuddy-net
+
+# ==============================
+# SkillBuddy Services
+# ==============================
+  skillbuddy-api:
+    build:
+      context: ../services/SkillBuddy
+      dockerfile: SkillBuddy.ui/Dockerfile
+      # context: ../services/SkillBuddy
+      # dockerfile: SkillBuddy.frontend/Dockerfile
+      args:
+        - BUILD_CONFIGURATION=Debug
+    container_name: skillbuddy-api
+    ports:
+      - "8080:8080"
+      - "8082:8081"
+    environment:
+      - ASPNETCORE_URLS=http://+:8080;https://+:8081
+      - ENCRYPTION_SALT=U2tpbGxCdWRkeVN1cGVyU2VjcmV0U2FsdDEyMyE=
+      - ASPNETCORE_Kestrel__Certificates__Default__Path=/https/https.pfx
+      - ASPNETCORE_Kestrel__Certificates__Default__Password=skillbuddy123
+    volumes:
+      - ../services/SkillBuddy/https.pfx:/https/https.pfx:ro
+    networks:
+      - skillbuddy-net
+
+  skillbuddy-web:
+    build:
+      context: ../services/SkillBuddy
+      dockerfile: SkillBuddy.frontend/Dockerfile
+    container_name: skillbuddy-web
+    ports:
+      - "8088:80"
+      - "8089:443"
+    depends_on:
+      - skillbuddy-api
+    environment:
+      - ASPNETCORE_URLS=http://+:80;https://+:443
+      - ASPNETCORE_Kestrel__Certificates__Default__Path=/https/https.pfx
+      - ASPNETCORE_Kestrel__Certificates__Default__Password=skillbuddy123
+      - API_BASE_URL=https://skillbuddy-api:8081
+    volumes:
+      - ../services/SkillBuddy/https.pfx:/https/https.pfx:ro
+    networks:
+      - skillbuddy-net
+
+  skillbuddy-worker:
+    build:
+      context: ../services/SkillBuddy
+      dockerfile: SkillBuddy.Worker/Dockerfile
+      args:
+        - BUILD_CONFIGURATION=Debug
+    container_name: skillbuddy-worker
+    restart: unless-stopped
+    depends_on:
+      - rabbitmq
+    environment:
+      - RabbitMQ__HostName=rabbitmq
+      - RabbitMQ__UserName=guest
+      - RabbitMQ__Password=guest
+    networks:
+      - skillbuddy-net

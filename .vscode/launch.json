@@ -1,0 +1,63 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Docker: Attach to SkillBuddy.API",
+            "type": "docker",
+            "request": "launch",
+            "preLaunchTask": "docker-run: debug",
+            "netCore": {
+                "appProject": "${workspaceFolder}/services/SkillBuddy/SkillBuddy.ui/SkillBuddy.ui.csproj"
+            },
+            "dockerServerReadyAction": {
+                "action": "openExternally",
+                "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+                "uriFormat": "%s"
+            }
+        },
+        {
+            "name": ".NET Core Attach (SkillBuddy.API)",
+            "type": "coreclr",
+            "request": "attach",
+            "processName": "SkillBuddy.ui",
+            "pipeTransport": {
+                "pipeCwd": "${workspaceFolder}",
+                "pipeProgram": "docker",
+                "pipeArgs": [
+                    "exec",
+                    "-i",
+                    "skillbuddy-api"
+                ],
+                "debuggerPath": "/root/.vsdbg/vsdbg",
+                "quoteArgs": false
+            },
+            "sourceFileMap": {
+                "/src/SkillBuddy.ui": "${workspaceFolder}/services/SkillBuddy/SkillBuddy.ui",
+                "/src/SkillBuddy.Core": "${workspaceFolder}/services/SkillBuddy/SkillBuddy.Core",
+                "/src/SkillBuddy.BLL": "${workspaceFolder}/services/SkillBuddy/SkillBuddy.BLL",
+                "/src/SkillBuddy.Entity": "${workspaceFolder}/services/SkillBuddy/SkillBuddy.Entity",
+                "/src/SkillBuddy.data": "${workspaceFolder}/services/SkillBuddy/SkillBuddy.data"
+            }
+        },
+        {
+            "name": ".NET Core Attach (SkillBuddy.Worker)",
+            "type": "coreclr",
+            "request": "attach",
+            "processName": "SkillBuddy.Worker",
+            "pipeTransport": {
+                "pipeCwd": "${workspaceFolder}",
+                "pipeProgram": "docker",
+                "pipeArgs": [
+                    "exec",
+                    "-i",
+                    "skillbuddy-worker"
+                ],
+                "debuggerPath": "/root/.vsdbg/vsdbg",
+                "quoteArgs": false
+            },
+            "sourceFileMap": {
+                "/src/SkillBuddy.Worker": "${workspaceFolder}/services/SkillBuddy/SkillBuddy.Worker"
+            }
+        }
+    ]
+}

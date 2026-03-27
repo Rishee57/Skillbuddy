@@ -1,0 +1,8 @@
+libs/
+infra/
+monitoring/
+proto/
+services/
+.vscode
+launch.json
+
