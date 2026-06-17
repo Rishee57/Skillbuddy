@@ -135,6 +135,42 @@ RabbitMQ__Password=guest
 
 ---
 
+## 📱 Jasmin SMS Gateway
+
+| Property | Value |
+|----------|-------|
+| **Service Name** | jasmin (external or self-hosted) |
+| **HTTP API Port** | 1401 |
+| **Username** | dev_user (development) |
+| **Password** | dev_pass (development) |
+| **Sender ID (From)** | SkillBuddy |
+| **Timeout** | 30 seconds |
+
+**Environment Variables (Worker Container):**
+```
+Jasmin__BaseUrl=http://jasmin:1401
+Jasmin__Username=dev_user
+Jasmin__Password=dev_pass
+Jasmin__From=SkillBuddy
+Jasmin__TimeoutSeconds=30
+```
+
+**Docker Compose Override (via .env or shell):**
+```
+JASMIN_BASE_URL=http://jasmin:1401
+JASMIN_USERNAME=your_username
+JASMIN_PASSWORD=your_password
+JASMIN_FROM=SkillBuddy
+JASMIN_TIMEOUT_SECONDS=30
+```
+
+**API Endpoint:**
+```
+GET http://<jasmin-host>:1401/send?username=X&password=X&to=X&from=X&content=X
+```
+
+---
+
 ## 🔐 SSL/TLS Certificate
 
 | Property | Value |

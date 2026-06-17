@@ -22,7 +22,7 @@ services:
       POSTGRES_DB: skillbuddy_core
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ../databases/postgres/docker/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ../databases/postgres/docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     ports:
       - "5432:5432"
     networks:
@@ -116,11 +116,18 @@ services:
       - "8089:443"
     depends_on:
       - skillbuddy-api
+      - postgres
+      - rabbitmq
     environment:
       - ASPNETCORE_URLS=http://+:80;https://+:443
       - ASPNETCORE_Kestrel__Certificates__Default__Path=/https/https.pfx
       - ASPNETCORE_Kestrel__Certificates__Default__Password=skillbuddy123
       - API_BASE_URL=https://skillbuddy-api:8081
+      - ENCRYPTION_KEY=SkillBuddySuperSecretKey123!
+      - ConnectionStrings__DefaultConnection=Host=skillbuddy-postgres;Port=5432;Database=skillbuddy_core;Username=skillbuddy_admin;Password=StrongPassword@123
+      - RabbitMQ__HostName=rabbitmq
+      - RabbitMQ__UserName=guest
+      - RabbitMQ__Password=guest
     volumes:
       - ../services/SkillBuddy/https.pfx:/https/https.pfx:ro
     networks:
@@ -140,5 +147,12 @@ services:
       - RabbitMQ__HostName=rabbitmq
       - RabbitMQ__UserName=guest
       - RabbitMQ__Password=guest
+      # 🔇 Jasmin SMS — uncomment to enable. See jasmin_documentation.md
+      # - Jasmin__BaseUrl=${JASMIN_BASE_URL:-http://jasmin:1401}
+      # - Jasmin__Username=${JASMIN_USERNAME:-dev_user}
+      # - Jasmin__Password=${JASMIN_PASSWORD:-dev_pass}
+      # - Jasmin__From=${JASMIN_FROM:-SkillBuddy}
+      # - Jasmin__TimeoutSeconds=${JASMIN_TIMEOUT_SECONDS:-30}
     networks:
       - skillbuddy-net
+
